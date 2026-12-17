@@ -90,16 +90,21 @@ Presets are written flat into `OUT_DIR` (relative-mode files carry a `(Folder_Lo
 
 | Mode | Flag | What you get |
 |------|------|----------------|
-| **Absolute** (recommended) | `--absolute` | One character-based preset per folder: a shared photographic base plus how this folder differs from the other folders. Best for “give me the Vivo look”. |
-| **Relative** (default without `--absolute`) | — | One preset per folder vs the **average of all folders**. Useful to compare phones. |
-| **By light** (optional) | `--by-light` | Also generates Bright Light / Low Light relative variants. Off by default. |
+| **Absolute** (recommended for a shared look) | `--absolute` | One character-based preset per folder: a shared photographic base plus how this folder differs from the other folders. Best for “give me the Vivo look”. |
+| **Style-copy** (closest per-folder copy) | `--style-copy` | One preset per folder measured against `--reference` camera photos, or a synthetic neutral baseline when no reference is given. Best for copying each folder’s own style. |
+| **Relative** (default without `--absolute`/`--style-copy`) | — | One preset per folder vs the **average of all folders**. Useful to compare phones. |
+| **By light** (optional) | `--by-light` | Also generates Bright Light / Low Light variants (relative, absolute, and style-copy modes). Off by default. |
 
 ### Options
 
 | Argument | Meaning |
 |----------|---------|
-| `--absolute` | Character-based absolute look per folder (**recommended**) |
-| `--by-light` | Also create Bright / Low Light relative presets |
+| `--absolute` | Character-based absolute look per folder |
+| `--style-copy` | Copy each folder style closely, with optional `--reference` |
+| `--reference DIR` | `--style-copy`: photos from the camera you apply presets to (optional) |
+| `--base-weight FLOAT` | `--style-copy`: hand-tuned base weight `0..1` (default `0` = pure measured; `0.7` = old heavy base blend) |
+| `--preview` | Write a side-by-side `<preset>_preview.jpg` for every generated preset (curves only) |
+| `--by-light` | Also create Bright / Low Light variants for relative, absolute, and style-copy modes |
 | `--no-groups` | Skip combined presets for name prefixes (`vivo_300` + `vivo_500` → `Vivo`) |
 | `--min-photos N` | Minimum photos per folder (default 1) |
 | `-s, --strength` | Scale adjustments (default `1.0`) |
@@ -113,6 +118,13 @@ Examples:
 # Recommended: one good preset per phone
 python3 folder_presets.py ./samples ./presets --absolute -s 0.9
 
+# Closest style copy, with optional reference camera photos, previews and light variants
+python3 folder_presets.py ./samples ./presets --style-copy \
+    --reference ./my_camera_photos -s 0.95 --by-light --preview
+
+# Style copy without a reference folder (neutral baseline fallback)
+python3 folder_presets.py ./samples ./presets --style-copy --preview
+
 # Relative comparison between phones (no light split)
 python3 folder_presets.py ./samples ./presets -s 0.9
 
@@ -123,6 +135,14 @@ python3 folder_presets.py ./samples ./presets -s 0.9 --by-light
 python3 folder_presets.py ./samples ./presets --absolute -s 0.9 \
     --exclude presets trash.jpg
 ```
+
+### How style-copy works
+
+1. Treats every sub-folder as an independent target style.
+2. With `--reference`, measures curves, HSL, and basic sliders from each style folder against the same reference photos.
+3. Without `--reference`, uses linear neutral percentiles for tone and a fixed neutral colour baseline for HSL. This is riskier than reference matching; lower `-s` or raise `--base-weight` if it looks too strong.
+4. Adds Bright / Low Light variants when `--by-light` is set, splitting each folder at its own median luminance and skipping slices below `--min-photos`.
+5. Writes `<name>_preview.jpg` next to each preset when `--preview` is set; previews approximate curves only.
 
 ### How absolute mode works
 
@@ -172,6 +192,7 @@ Generated presets support the **Amount** slider — lower it if the look is too 
 - Only global tone/colour is modelled — not local HDR, skin smoothing or phone-specific sharpening.
 - Relative presets change if you add/remove folders (they are relative to the average).
 - `--preview` approximates curves only; it is not a full Lightroom render.
+- Style-copy without `--reference` uses a neutral baseline and can look harsher than reference matching.
 
 ---
 

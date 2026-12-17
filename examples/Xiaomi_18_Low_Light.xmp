@@ -18,51 +18,118 @@
     crs:WhiteBalance="As Shot"
     crs:ToneCurveName2012="Custom"
     crs:HasSettings="True"
-    crs:Copyright="Absolute character-based look from 12 photos"
+    crs:Copyright="Style copy from 12 style photos vs 3 reference photos"
+    crs:Sharpness="32"
+    crs:SharpenRadius="0.9"
+    crs:SharpenDetail="18"
+    crs:SharpenEdgeMasking="15"
+    crs:LuminanceSmoothing="8"
+    crs:ColorNoiseReduction="22"
     crs:SplitToningShadowHue="210"
     crs:SplitToningShadowSaturation="3"
     crs:SplitToningHighlightHue="35"
-    crs:SplitToningHighlightSaturation="3"
+    crs:SplitToningHighlightSaturation="4"
     crs:SplitToningBalance="-5"
-    crs:VignetteAmount="-5"
-    crs:PostCropVignetteAmount="-7"
+    crs:ColorGradeMidtoneHue="20"
+    crs:ColorGradeMidtoneSat="3"
+    crs:VignetteAmount="-6"
+    crs:PostCropVignetteAmount="-8"
     crs:PostCropVignetteMidpoint="50"
     crs:PostCropVignetteFeather="55"
-    crs:GrainAmount="2"
+    crs:GrainAmount="3"
     crs:GrainSize="25"
-    crs:Contrast2012="+14"
-    crs:Highlights2012="-24"
-    crs:Shadows2012="+29"
-    crs:Whites2012="+9"
-    crs:Blacks2012="-6"
-    crs:Texture="+6"
-    crs:Clarity2012="+6"
-    crs:Vibrance="+0"
+    crs:Exposure2012="-0.24"
+    crs:Contrast2012="+4"
+    crs:Highlights2012="-25"
+    crs:Shadows2012="+11"
+    crs:Whites2012="-11"
+    crs:Blacks2012="-17"
+    crs:Texture="+0"
+    crs:Clarity2012="+0"
+    crs:Vibrance="+10"
     crs:Saturation="+1"
     crs:Dehaze="+4"
-    crs:Exposure2012="-0.24"
-    crs:HueAdjustmentBlue="+1"
-    crs:LuminanceAdjustmentGreen="+1"
-    crs:LuminanceAdjustmentOrange="+1"
-    crs:SaturationAdjustmentAqua="-2"
-    crs:SaturationAdjustmentBlue="-1"
-    crs:SaturationAdjustmentGreen="+2"
-    crs:SaturationAdjustmentMagenta="-1"
-    crs:SaturationAdjustmentOrange="+1"
-    crs:SaturationAdjustmentRed="+2"
-    crs:SaturationAdjustmentYellow="-2"
-    crs:ColorGradeMidtoneHue="220"
-    crs:ColorGradeMidtoneSat="1">
+    crs:HueAdjustmentAqua="-6"
+    crs:HueAdjustmentBlue="+3"
+    crs:HueAdjustmentGreen="+9"
+    crs:HueAdjustmentMagenta="-10"
+    crs:HueAdjustmentOrange="+1"
+    crs:HueAdjustmentPurple="+9"
+    crs:HueAdjustmentRed="-6"
+    crs:HueAdjustmentYellow="+4"
+    crs:LuminanceAdjustmentAqua="-1"
+    crs:LuminanceAdjustmentBlue="+3"
+    crs:LuminanceAdjustmentGreen="-1"
+    crs:LuminanceAdjustmentMagenta="-1"
+    crs:LuminanceAdjustmentOrange="-1"
+    crs:LuminanceAdjustmentPurple="-1"
+    crs:LuminanceAdjustmentRed="-3"
+    crs:LuminanceAdjustmentYellow="-1"
+    crs:SaturationAdjustmentAqua="+4"
+    crs:SaturationAdjustmentBlue="+10"
+    crs:SaturationAdjustmentGreen="-3"
+    crs:SaturationAdjustmentMagenta="+5"
+    crs:SaturationAdjustmentOrange="+3"
+    crs:SaturationAdjustmentPurple="+8"
+    crs:SaturationAdjustmentRed="+12"
+    crs:SaturationAdjustmentYellow="-1">
    <crs:ToneCurvePV2012>
     <rdf:Seq>
-     <rdf:li>0, 10</rdf:li>
-     <rdf:li>40, 38</rdf:li>
-     <rdf:li>95, 95</rdf:li>
-     <rdf:li>170, 172</rdf:li>
-     <rdf:li>230, 232</rdf:li>
+     <rdf:li>0, 0</rdf:li>
      <rdf:li>255, 255</rdf:li>
     </rdf:Seq>
    </crs:ToneCurvePV2012>
+   <crs:ToneCurvePV2012Red>
+    <rdf:Seq>
+     <rdf:li>0, 0</rdf:li>
+     <rdf:li>20, 5</rdf:li>
+     <rdf:li>33, 9</rdf:li>
+     <rdf:li>52, 16</rdf:li>
+     <rdf:li>80, 38</rdf:li>
+     <rdf:li>115, 56</rdf:li>
+     <rdf:li>146, 77</rdf:li>
+     <rdf:li>165, 102</rdf:li>
+     <rdf:li>179, 133</rdf:li>
+     <rdf:li>201, 175</rdf:li>
+     <rdf:li>219, 200</rdf:li>
+     <rdf:li>225, 212</rdf:li>
+     <rdf:li>255, 242</rdf:li>
+    </rdf:Seq>
+   </crs:ToneCurvePV2012Red>
+   <crs:ToneCurvePV2012Green>
+    <rdf:Seq>
+     <rdf:li>0, 0</rdf:li>
+     <rdf:li>14, 6</rdf:li>
+     <rdf:li>25, 9</rdf:li>
+     <rdf:li>43, 18</rdf:li>
+     <rdf:li>70, 42</rdf:li>
+     <rdf:li>107, 60</rdf:li>
+     <rdf:li>142, 80</rdf:li>
+     <rdf:li>164, 103</rdf:li>
+     <rdf:li>176, 130</rdf:li>
+     <rdf:li>193, 174</rdf:li>
+     <rdf:li>210, 198</rdf:li>
+     <rdf:li>215, 205</rdf:li>
+     <rdf:li>255, 244</rdf:li>
+    </rdf:Seq>
+   </crs:ToneCurvePV2012Green>
+   <crs:ToneCurvePV2012Blue>
+    <rdf:Seq>
+     <rdf:li>0, 0</rdf:li>
+     <rdf:li>12, 4</rdf:li>
+     <rdf:li>18, 8</rdf:li>
+     <rdf:li>30, 17</rdf:li>
+     <rdf:li>54, 41</rdf:li>
+     <rdf:li>92, 61</rdf:li>
+     <rdf:li>136, 84</rdf:li>
+     <rdf:li>163, 105</rdf:li>
+     <rdf:li>174, 131</rdf:li>
+     <rdf:li>188, 171</rdf:li>
+     <rdf:li>207, 197</rdf:li>
+     <rdf:li>213, 203</rdf:li>
+     <rdf:li>255, 245</rdf:li>
+    </rdf:Seq>
+   </crs:ToneCurvePV2012Blue>
   </rdf:Description>
  </rdf:RDF>
 </x:xmpmeta>

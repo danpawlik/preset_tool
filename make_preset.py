@@ -55,7 +55,7 @@ def crop_frame(a):
 def load(path, size=600):
     im = ImageOps.exif_transpose(Image.open(path)).convert('RGB')
     im.thumbnail((size, size))
-    return crop_frame(np.asarray(im, float)).reshape(-1, 3)
+    return crop_frame(np.asarray(im, np.float32)).reshape(-1, 3)
 
 
 def list_images(d):
@@ -119,7 +119,7 @@ def band_stats(px):
     return out
 
 
-def estimate_basic_sliders(style_q, ref_q, strength):
+def estimate_basic_sliders(style_q, ref_q, strength, base_weight=0.70):
     s_lum = style_q.mean(axis=1)
     r_lum = ref_q.mean(axis=1)
 
@@ -127,7 +127,7 @@ def estimate_basic_sliders(style_q, ref_q, strength):
         return float(s_lum[i] - r_lum[i])
 
     d_shadows = diff(2) * 1.4
-    d_highlights = -diff(8) * 1.2
+    d_highlights = diff(8) * 1.2
     d_whites = diff(9) * 0.8
     d_blacks = diff(1) * 1.0
     mid_stretch = (diff(7) - diff(3))
@@ -136,9 +136,9 @@ def estimate_basic_sliders(style_q, ref_q, strength):
     d_clarity = mid_stretch * 0.18
     d_texture = mid_stretch * 0.14
 
-    # Heavy base bias (70% base / 30% measured) — keeps results near hand-tuned look
+    # Hand-tuned base weight; default matches the old 70% base / 30% measured blend
     def blend(base, delta, lo, hi):
-        return float(np.clip(base * 0.70 + delta * 0.30, lo, hi) * strength)
+        return float(np.clip(base * base_weight + delta * (1 - base_weight), lo, hi) * strength)
 
     return {
         'Exposure2012': round(blend(BASE['Exposure2012'], d_exposure, -0.25, 0.35), 2),
@@ -155,7 +155,31 @@ def estimate_basic_sliders(style_q, ref_q, strength):
     }
 
 
-def hsl_sliders(style_imgs, ref_imgs, curves, strength):
+HSL_BIASES = {
+    'SaturationAdjustmentOrange': 6,
+    'SaturationAdjustmentYellow': 4,
+    'SaturationAdjustmentGreen': 6,
+    'SaturationAdjustmentAqua': 3,
+    'SaturationAdjustmentBlue': 2,
+    'SaturationAdjustmentRed': 3,
+    'HueAdjustmentOrange': -2,
+    'HueAdjustmentYellow': -3,
+    'HueAdjustmentGreen': 1,
+    'HueAdjustmentAqua': 2,
+    'LuminanceAdjustmentOrange': 4,
+    'LuminanceAdjustmentYellow': 2,
+    'LuminanceAdjustmentGreen': 4,
+}
+
+
+def _finish_hsl(out, strength, bias_weight):
+    for k, v in HSL_BIASES.items():
+        out[k] = out.get(k, 0) + v * bias_weight
+    return {k: int(np.clip(round(v * strength), -HSL_LIMIT, HSL_LIMIT))
+            for k, v in out.items()}
+
+
+def hsl_sliders(style_imgs, ref_imgs, curves, strength, bias_weight=1.0):
     st = [band_stats(im) for im in style_imgs]
     rf = [band_stats(apply_curves(im, curves)) for im in ref_imgs]
     out = {}
@@ -168,28 +192,21 @@ def hsl_sliders(style_imgs, ref_imgs, curves, strength):
         out[f'SaturationAdjustment{b}'] = (s_sat / max(r_sat, 1e-6) - 1) * 30
         out[f'HueAdjustment{b}'] = (s_hue - r_hue) * 1.0
         out[f'LuminanceAdjustment{b}'] = (s_lum - r_lum) * 50
+    return _finish_hsl(out, strength, bias_weight)
 
-    # vivo_grok-like mild biases
-    biases = {
-        'SaturationAdjustmentOrange': 6,
-        'SaturationAdjustmentYellow': 4,
-        'SaturationAdjustmentGreen': 6,
-        'SaturationAdjustmentAqua': 3,
-        'SaturationAdjustmentBlue': 2,
-        'SaturationAdjustmentRed': 3,
-        'HueAdjustmentOrange': -2,
-        'HueAdjustmentYellow': -3,
-        'HueAdjustmentGreen': 1,
-        'HueAdjustmentAqua': 2,
-        'LuminanceAdjustmentOrange': 4,
-        'LuminanceAdjustmentYellow': 2,
-        'LuminanceAdjustmentGreen': 4,
-    }
-    for k, v in biases.items():
-        out[k] = out.get(k, 0) + v * strength
 
-    return {k: int(np.clip(round(v * strength if k not in biases else v), -HSL_LIMIT, HSL_LIMIT))
-            for k, v in out.items()}
+def hsl_neutral(style_imgs, strength, bias_weight=1.0):
+    st = [band_stats(im) for im in style_imgs]
+    out = {}
+    for b in BANDS:
+        s = [x[b] for x in st if b in x]
+        if not s:
+            continue
+        s_sat, s_hue, s_lum = np.mean(s, 0)
+        out[f'SaturationAdjustment{b}'] = (s_sat / 0.30 - 1) * 30
+        out[f'HueAdjustment{b}'] = s_hue * 1.0
+        out[f'LuminanceAdjustment{b}'] = (s_lum - 0.50) * 50
+    return _finish_hsl(out, strength, bias_weight)
 
 
 def fmt_val(v):
@@ -296,18 +313,19 @@ def xmp(name, curves, hsl, basic, desc, extra_attrs=None, effects=None):
 '''
 
 
-def preview(ref_dir, curves, out):
-    f = sorted(glob.glob(os.path.join(ref_dir, '*.jp*g')))[0]
-    im = ImageOps.exif_transpose(Image.open(f)).convert('RGB')
+def preview_file(img_path, curves, out):
+    im = ImageOps.exif_transpose(Image.open(img_path)).convert('RGB')
     im.thumbnail((900, 900))
     a = np.asarray(im, float)
     if curves and isinstance(curves[0], tuple):
-        # luminance curve approx: apply to mean
-        pass
-    else:
-        b = apply_curves(a.reshape(-1, 3), curves).reshape(a.shape)
-        Image.fromarray(np.hstack([a, b]).astype(np.uint8)).save(out)
-        print('preview:', out)
+        curves = [curves, curves, curves]
+    b = apply_curves(a.reshape(-1, 3), curves).reshape(a.shape)
+    Image.fromarray(np.hstack([a, b]).astype(np.uint8)).save(out)
+    print('preview:', out)
+
+
+def preview(ref_dir, curves, out):
+    preview_file(list_images(ref_dir)[0], curves, out)
 
 
 def selftest():
@@ -320,6 +338,52 @@ def selftest():
     assert basic['Highlights2012'] < 0
     xml = xmp('Selftest', (r, g, b), {}, basic, 'selftest')
     assert 'crs:Shadows2012' in xml and 'Sharpness' in xml
+
+    # strength scales measured HSL too: zero strength -> no adjustments
+    style_q, ref_q = mean_quantiles(style), mean_quantiles(ref)
+    curves = channel_curves(style_q, ref_q, 1.0)
+    assert not any(hsl_sliders(style, ref, channel_curves(style_q, ref_q, 0.0), 0.0).values())
+    full = hsl_sliders(style, ref, curves, 1.0)
+    half = hsl_sliders(style, ref, curves, 0.5)
+    assert any(full.values())
+    assert all(abs(half[k] - full[k] / 2) <= 1 for k in full if 0 < abs(full[k]) <= 10)
+
+    # brighter style highlights must not lower the Highlights slider
+    flat_q = np.stack([np.linspace(0, 255, 11)] * 3, axis=1)
+    bright_q = flat_q.copy()
+    bright_q[8:] = np.minimum(255, bright_q[8:] + 30)
+    dark_q = flat_q.copy()
+    dark_q[8:] = np.maximum(0, dark_q[8:] - 30)
+    func = estimate_basic_sliders(bright_q, flat_q, 1.0)
+    assert func['Texture'] == 4
+    assert estimate_basic_sliders(bright_q, flat_q, 1.0, base_weight=0.0)['Texture'] == 0
+    assert (estimate_basic_sliders(bright_q, flat_q, 1.0)['Highlights2012'] >
+            estimate_basic_sliders(dark_q, flat_q, 1.0)['Highlights2012'])
+
+    # bias weight scales fixed HSL biases; neutral HSL works without a reference
+    same_curves = channel_curves(style_q, style_q, 1.0)
+    assert not any(hsl_sliders(style, style, same_curves, 1.0, bias_weight=0.0).values())
+    assert not any(hsl_neutral([np.full((1000, 3), 128.0)], 1.0, bias_weight=0.0).values())
+
+    # loaded pixels use compact dtype; preview accepts non-JPEG folders and both curve kinds
+    import contextlib, io, os, tempfile
+    from PIL import Image
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, 'x.png')
+        Image.fromarray(np.full((40, 40, 3), 128, np.uint8)).save(p)
+        assert load(p).dtype == np.float32
+        out = os.path.join(d, 'preview.jpg')
+        with contextlib.redirect_stdout(io.StringIO()):
+            preview(d, (r, g, b), out)
+        assert os.path.getsize(out) > 0
+        out2 = os.path.join(d, 'master.jpg')
+        with contextlib.redirect_stdout(io.StringIO()):
+            preview_file(p, [(0, 10), (128, 128), (255, 255)], out2)
+        assert os.path.getsize(out2) > 0
+        out3 = os.path.join(d, 'rgb.jpg')
+        with contextlib.redirect_stdout(io.StringIO()):
+            preview_file(p, (r, g, b), out3)
+        assert os.path.getsize(out3) > 0
     print('selftest ok')
 
 
